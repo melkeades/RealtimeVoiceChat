@@ -79,7 +79,7 @@ class Colors:
     def apply(cls, text: str) -> "Colors.Formatter":
         """
         Start a formatting chain for the given text.
-        
+
         Usage:
             print(Colors.apply("Hello").red.bold)
         """
@@ -90,4 +90,8 @@ class Colors:
 if __name__ == "__main__":
     print(Colors.apply("This text is red.").red)
     print(Colors.apply("Bold and underlined blue text.").blue.bold.underline)
-    print(Colors.apply("Red underlined bold text on yellow background.").red.bg_yellow.underline.bold)
+    print(
+        Colors.apply(
+            "Red underlined bold text on yellow background."
+        ).red.bg_yellow.underline.bold
+    )

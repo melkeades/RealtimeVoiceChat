@@ -1,0 +1,18 @@
+{
+    "sourceFile": "code/protocol.py",
+    "activeCommit": 0,
+    "commits": [
+        {
+            "activePatchIndex": 0,
+            "patches": [
+                {
+                    "date": 1756732221499,
+                    "content": "Index: \n===================================================================\n--- \n+++ \n"
+                }
+            ],
+            "date": 1756732221499,
+            "name": "Commit-0",
+            "content": "\"\"\"Protocol constants and message type definitions for realtime voice chat server.\r\n\r\nDefines:\r\n- MsgType: Enum of JSON message types used over the WebSocket.\r\n- BINARY_HEADER_SIZE: Size in bytes of the fixed binary header prepended to each audio frame.\r\n- Audio frame binary header layout (network / big-endian):\r\n    0-3: uint32 timestamp_ms (milliseconds since client epoch reference)\r\n    4-7: uint32 flags bitfield (bit 0 currently: isTTSPlaying)\r\n  Followed by raw PCM 16-bit little-endian mono audio bytes (implementation-specific length).\r\n\"\"\"\r\nfrom enum import StrEnum\r\nfrom dataclasses import dataclass\r\nimport struct\r\n\r\nclass ProtocolError(Exception):\r\n  \"\"\"Base protocol error.\"\"\"\r\n\r\nclass FrameTooSmallError(ProtocolError):\r\n  pass\r\n\r\nclass FrameTooLargeError(ProtocolError):\r\n  pass\r\n\r\n@dataclass(frozen=True)\r\nclass AudioFrameHeader:\r\n  timestamp_ms: int\r\n  flags: int\r\n  is_tts_playing: bool\r\n\r\nclass MsgType(StrEnum):\r\n  # Outbound (server -> client)\r\n  PARTIAL_USER = \"partial_user_request\"\r\n  FINAL_USER = \"final_user_request\"\r\n  PARTIAL_ASSISTANT = \"partial_assistant_answer\"\r\n  FINAL_ASSISTANT = \"final_assistant_answer\"\r\n  TTS_CHUNK = \"tts_chunk\"\r\n  STOP_TTS = \"stop_tts\"\r\n  TTS_INTERRUPTION = \"tts_interruption\"\r\n\r\n  # Inbound (client -> server)\r\n  TTS_CLIENT_START = \"tts_start\"\r\n  TTS_CLIENT_STOP = \"tts_stop\"\r\n  CLEAR_HISTORY = \"clear_history\"\r\n  SET_SPEED = \"set_speed\"\r\n\r\nBINARY_HEADER_SIZE = 8  # 4 bytes timestamp_ms + 4 bytes flags\r\n\r\nMAX_AUDIO_FRAME_BYTES = 256 * 1024  # 256KB safety ceiling\r\n\r\ndef parse_audio_frame(raw: bytes) -> tuple[AudioFrameHeader, bytes]:\r\n  \"\"\"Parse a raw binary audio frame into header + pcm payload.\r\n\r\n  Raises:\r\n    FrameTooSmallError: if fewer than BINARY_HEADER_SIZE bytes.\r\n    FrameTooLargeError: if exceeds MAX_AUDIO_FRAME_BYTES.\r\n  \"\"\"\r\n  if len(raw) < BINARY_HEADER_SIZE:\r\n    raise FrameTooSmallError(\"packet too short for header\")\r\n  if len(raw) > MAX_AUDIO_FRAME_BYTES:\r\n    raise FrameTooLargeError(\"packet exceeds max size\")\r\n  timestamp_ms, flags = struct.unpack(\"!II\", raw[:BINARY_HEADER_SIZE])\r\n  return AudioFrameHeader(timestamp_ms, flags, bool(flags & 1)), raw[BINARY_HEADER_SIZE:]\r\n\r\n__all__ = [\r\n  \"MsgType\",\r\n  \"BINARY_HEADER_SIZE\",\r\n  \"MAX_AUDIO_FRAME_BYTES\",\r\n  \"ProtocolError\",\r\n  \"FrameTooSmallError\",\r\n  \"FrameTooLargeError\",\r\n  \"AudioFrameHeader\",\r\n  \"parse_audio_frame\",\r\n]\r\n"
+        }
+    ]
+}

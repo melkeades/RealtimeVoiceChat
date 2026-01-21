@@ -1,4 +1,5 @@
 import logging
+
 logger = logging.getLogger(__name__)
 
 import transformers
@@ -12,13 +13,14 @@ import re
 # Configuration constants
 model_dir_local = "KoljaB/SentenceFinishedClassification"
 model_dir_cloud = "/root/models/sentenceclassification/"
-sentence_end_marks = ['.', '!', '?', '。'] # Characters considered sentence endings
+sentence_end_marks = [".", "!", "?", "。"]  # Characters considered sentence endings
 
 # Anchor points for probability-to-pause interpolation
 anchor_points = [
-    (0.0, 1.0), # Probability 0.0 maps to pause 1.0
-    (1.0, 0.0)  # Probability 1.0 maps to pause 0.0
+    (0.0, 1.0),  # Probability 0.0 maps to pause 1.0
+    (1.0, 0.0),  # Probability 1.0 maps to pause 0.0
 ]
+
 
 def ends_with_string(text: str, s: str) -> bool:
     """
@@ -40,6 +42,7 @@ def ends_with_string(text: str, s: str) -> bool:
         return True
     return False
 
+
 def preprocess_text(text: str) -> str:
     """
     Cleans and normalizes the beginning of a text string.
@@ -56,14 +59,15 @@ def preprocess_text(text: str) -> str:
     Returns:
         The preprocessed text string.
     """
-    text = text.lstrip() # Remove leading whitespaces
-    if text.startswith("..."): #  Remove starting ellipses if present
+    text = text.lstrip()  # Remove leading whitespaces
+    if text.startswith("..."):  #  Remove starting ellipses if present
         text = text[3:]
-    text = text.lstrip() # Remove any leading whitespaces again after ellipses removal
+    text = text.lstrip()  # Remove any leading whitespaces again after ellipses removal
     if text:
-        text = text[0].upper() + text[1:] # Uppercase the first letter
+        text = text[0].upper() + text[1:]  # Uppercase the first letter
 
     return text
+
 
 def strip_ending_punctuation(text: str) -> str:
     """
@@ -82,10 +86,13 @@ def strip_ending_punctuation(text: str) -> str:
     for char in sentence_end_marks:
         # Repeatedly strip each punctuation mark in case of multiples (e.g., "!!")
         while text.endswith(char):
-             text = text.rstrip(char)
-    return text # Return the stripped text
+            text = text.rstrip(char)
+    return text  # Return the stripped text
 
-def find_matching_texts(texts_without_punctuation: collections.deque) -> list[tuple[str, str]]:
+
+def find_matching_texts(
+    texts_without_punctuation: collections.deque,
+) -> list[tuple[str, str]]:
     """
     Finds recent consecutive entries with the same stripped text.
 
@@ -126,6 +133,7 @@ def find_matching_texts(texts_without_punctuation: collections.deque) -> list[tu
 
     return matching_entries
 
+
 def interpolate_detection(prob: float) -> float:
     """
     Linearly interpolates a value based on probability using predefined anchor points.
@@ -146,25 +154,28 @@ def interpolate_detection(prob: float) -> float:
 
     # Check if probability exactly matches an anchor point
     for ap_p, ap_val in anchor_points:
-        if abs(ap_p - p) < 1e-9: # Use tolerance for float comparison
+        if abs(ap_p - p) < 1e-9:  # Use tolerance for float comparison
             return ap_val
 
     # Find the segment [p1, p2] where p resides
     for i in range(len(anchor_points) - 1):
         p1, v1 = anchor_points[i]
-        p2, v2 = anchor_points[i+1]
+        p2, v2 = anchor_points[i + 1]
         # Ensure anchor points are sorted by probability for this logic to work
         if p1 <= p <= p2:
             # Avoid division by zero if anchor points have the same probability
             if abs(p2 - p1) < 1e-9:
-                return v1 # or v2, they should be close if p1=p2
+                return v1  # or v2, they should be close if p1=p2
             # Linear interpolation formula
             ratio = (p - p1) / (p2 - p1)
             return v1 + ratio * (v2 - v1)
 
     # Fallback: Should not be reached if anchor_points cover [0,1] properly.
-    logger.warning(f"🎤⚠️ Probability {p} fell outside defined anchor points {anchor_points}. Returning fallback value.")
+    logger.warning(
+        f"🎤⚠️ Probability {p} fell outside defined anchor points {anchor_points}. Returning fallback value."
+    )
     return 4.0
+
 
 class TurnDetection:
     """
@@ -201,31 +212,41 @@ class TurnDetection:
 
         self.on_new_waiting_time = on_new_waiting_time
 
-        self.current_waiting_time: float = -1 # Tracks the last suggested time
+        self.current_waiting_time: float = -1  # Tracks the last suggested time
         # Use deques with maxlen for efficient, bounded history storage
-        self.text_time_deque: collections.deque[tuple[float, str]] = collections.deque(maxlen=100)
-        self.texts_without_punctuation: collections.deque[tuple[str, str]] = collections.deque(maxlen=20)
+        self.text_time_deque: collections.deque[tuple[float, str]] = collections.deque(
+            maxlen=100
+        )
+        self.texts_without_punctuation: collections.deque[tuple[str, str]] = (
+            collections.deque(maxlen=20)
+        )
 
-        self.text_queue: queue.Queue[str] = queue.Queue() # Queue for incoming text
+        self.text_queue: queue.Queue[str] = queue.Queue()  # Queue for incoming text
         self.text_worker = threading.Thread(
             target=self._text_worker,
-            daemon=True # Allows program to exit even if this thread is running
+            daemon=True,  # Allows program to exit even if this thread is running
         )
         self.text_worker.start()
 
         self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
         logger.info(f"🎤🔌 Using device: {self.device}")
         self.tokenizer = transformers.DistilBertTokenizerFast.from_pretrained(model_dir)
-        self.classification_model = transformers.DistilBertForSequenceClassification.from_pretrained(model_dir)
+        self.classification_model = (
+            transformers.DistilBertForSequenceClassification.from_pretrained(model_dir)
+        )
         self.classification_model.to(self.device)
-        self.classification_model.eval() # Set model to evaluation mode
-        self.max_length: int = 128 # Max sequence length for the model
+        self.classification_model.eval()  # Set model to evaluation mode
+        self.max_length: int = 128  # Max sequence length for the model
         self.pipeline_latency: float = pipeline_latency
         self.pipeline_latency_overhead: float = pipeline_latency_overhead
 
         # Initialize completion probability cache with OrderedDict for LRU behavior
-        self._completion_probability_cache: collections.OrderedDict[str, float] = collections.OrderedDict()
-        self._completion_probability_cache_max_size: int = 256 # Max size for the LRU cache
+        self._completion_probability_cache: collections.OrderedDict[str, float] = (
+            collections.OrderedDict()
+        )
+        self._completion_probability_cache_max_size: int = (
+            256  # Max size for the LRU cache
+        )
 
         # Warmup the classification model for faster initial predictions
         logger.info("🎤🔥 Warming up the classification model...")
@@ -236,10 +257,10 @@ class TurnDetection:
                 return_tensors="pt",
                 truncation=True,
                 padding="max_length",
-                max_length=self.max_length
+                max_length=self.max_length,
             )
             inputs = {key: value.to(self.device) for key, value in inputs.items()}
-            _ = self.classification_model(**inputs) # Run one prediction
+            _ = self.classification_model(**inputs)  # Run one prediction
         logger.info("🎤✅ Classification model warmed up.")
 
         # Default dynamic pause settings (initialized for speed_factor=0.0)
@@ -250,7 +271,7 @@ class TurnDetection:
         self.question_pause: float = 0.33
         self.unknown_sentence_detection_pause: float = 1.25
         # Apply initial settings (can be called again later)
-        self.update_settings(speed_factor=0.0)
+        self.update_settings(speed_factor=0.5)
 
     def update_settings(self, speed_factor: float) -> None:
         """
@@ -264,43 +285,59 @@ class TurnDetection:
             speed_factor: A float between 0.0 (fastest) and 1.0 (slowest) controlling
                           the interpolation between predefined settings.
         """
-        speed_factor = max(0.0, min(speed_factor, 1.0)) # Clamp factor
+        speed_factor = max(0.0, min(speed_factor, 1.0))  # Clamp factor
 
         # Base 'fast' settings (speed_factor = 0.0)
         fast = {
-            'detection_speed': 0.5,
-            'ellipsis_pause': 2.3,
-            'punctuation_pause': 0.39,
-            'exclamation_pause': 0.35,
-            'question_pause': 0.33,
-            'unknown_sentence_detection_pause': 1.25
+            "detection_speed": 0.5,
+            "ellipsis_pause": 2.3,
+            "punctuation_pause": 0.39,
+            "exclamation_pause": 0.35,
+            "question_pause": 0.33,
+            "unknown_sentence_detection_pause": 1.25,
         }
 
         # Target 'very slow' settings (speed_factor = 1.0)
         very_slow = {
-            'detection_speed': 1.7,
-            'ellipsis_pause': 3.0,
-            'punctuation_pause': 0.9,
-            'exclamation_pause': 0.8,
-            'question_pause': 0.8,
-            'unknown_sentence_detection_pause': 1.9
+            "detection_speed": 1.7,
+            "ellipsis_pause": 3.0,
+            "punctuation_pause": 0.9,
+            "exclamation_pause": 0.8,
+            "question_pause": 0.8,
+            "unknown_sentence_detection_pause": 1.9,
         }
 
         # Linear interpolation for each parameter
-        self.detection_speed = fast['detection_speed'] + speed_factor * (very_slow['detection_speed'] - fast['detection_speed'])
-        self.ellipsis_pause = fast['ellipsis_pause'] + speed_factor * (very_slow['ellipsis_pause'] - fast['ellipsis_pause'])
-        self.punctuation_pause = fast['punctuation_pause'] + speed_factor * (very_slow['punctuation_pause'] - fast['punctuation_pause'])
-        self.exclamation_pause = fast['exclamation_pause'] + speed_factor * (very_slow['exclamation_pause'] - fast['exclamation_pause'])
-        self.question_pause = fast['question_pause'] + speed_factor * (very_slow['question_pause'] - fast['question_pause'])
-        self.unknown_sentence_detection_pause = fast['unknown_sentence_detection_pause'] + speed_factor * (very_slow['unknown_sentence_detection_pause'] - fast['unknown_sentence_detection_pause'])
-        logger.info(f"🎤⚙️ Updated turn detection settings with speed_factor={speed_factor:.2f}")
-
+        self.detection_speed = fast["detection_speed"] + speed_factor * (
+            very_slow["detection_speed"] - fast["detection_speed"]
+        )
+        self.ellipsis_pause = fast["ellipsis_pause"] + speed_factor * (
+            very_slow["ellipsis_pause"] - fast["ellipsis_pause"]
+        )
+        self.punctuation_pause = fast["punctuation_pause"] + speed_factor * (
+            very_slow["punctuation_pause"] - fast["punctuation_pause"]
+        )
+        self.exclamation_pause = fast["exclamation_pause"] + speed_factor * (
+            very_slow["exclamation_pause"] - fast["exclamation_pause"]
+        )
+        self.question_pause = fast["question_pause"] + speed_factor * (
+            very_slow["question_pause"] - fast["question_pause"]
+        )
+        self.unknown_sentence_detection_pause = fast[
+            "unknown_sentence_detection_pause"
+        ] + speed_factor * (
+            very_slow["unknown_sentence_detection_pause"]
+            - fast["unknown_sentence_detection_pause"]
+        )
+        logger.info(
+            f"🎤⚙️ Updated turn detection settings with speed_factor={speed_factor:.2f}"
+        )
 
     def suggest_time(
-            self,
-            time_val: float, # Renamed from 'time' to avoid shadowing builtin
-            text: str = None
-        ) -> None:
+        self,
+        time_val: float,  # Renamed from 'time' to avoid shadowing builtin
+        text: str = None,
+    ) -> None:
         """
         Invokes the `on_new_waiting_time` callback with the suggested pause duration.
 
@@ -312,17 +349,14 @@ class TurnDetection:
             text: The text segment associated with this waiting time calculation.
         """
         if time_val == self.current_waiting_time:
-            return # No change, do nothing
+            return  # No change, do nothing
 
         self.current_waiting_time = time_val
 
         if self.on_new_waiting_time:
             self.on_new_waiting_time(time_val, text)
 
-    def get_completion_probability(
-        self,
-        sentence: str
-    ) -> float:
+    def get_completion_probability(self, sentence: str) -> float:
         """
         Calculates the probability that the given sentence is complete using the ML model.
 
@@ -338,7 +372,9 @@ class TurnDetection:
         """
         # Check cache first
         if sentence in self._completion_probability_cache:
-            self._completion_probability_cache.move_to_end(sentence) # Mark as recently used
+            self._completion_probability_cache.move_to_end(
+                sentence
+            )  # Mark as recently used
             return self._completion_probability_cache[sentence]
 
         # If not in cache, run model prediction
@@ -350,26 +386,33 @@ class TurnDetection:
             return_tensors="pt",
             truncation=True,
             padding="max_length",
-            max_length=self.max_length
+            max_length=self.max_length,
         )
         # Move input tensors to the correct device (CPU or GPU)
         inputs = {key: value.to(self.device) for key, value in inputs.items()}
 
-        with torch.no_grad(): # Disable gradient calculation for inference
+        with torch.no_grad():  # Disable gradient calculation for inference
             outputs = self.classification_model(**inputs)
 
         logits = outputs.logits
         # Apply softmax to get probabilities [prob_incomplete, prob_complete]
         probabilities = F.softmax(logits, dim=1).squeeze().tolist()
-        prob_complete = probabilities[1] # Index 1 corresponds to 'complete' label
+        prob_complete = probabilities[1]  # Index 1 corresponds to 'complete' label
 
         # Store the result in the cache
         self._completion_probability_cache[sentence] = prob_complete
-        self._completion_probability_cache.move_to_end(sentence) # Mark as recently used
+        self._completion_probability_cache.move_to_end(
+            sentence
+        )  # Mark as recently used
 
         # Maintain cache size (LRU eviction)
-        if len(self._completion_probability_cache) > self._completion_probability_cache_max_size:
-            self._completion_probability_cache.popitem(last=False) # Remove the least recently used item
+        if (
+            len(self._completion_probability_cache)
+            > self._completion_probability_cache_max_size
+        ):
+            self._completion_probability_cache.popitem(
+                last=False
+            )  # Remove the least recently used item
 
         return prob_complete
 
@@ -400,9 +443,7 @@ class TurnDetection:
             # No specific ending detected, use the general pause for unknown endings
             return self.unknown_sentence_detection_pause
 
-    def _text_worker(
-        self
-    ) -> None:
+    def _text_worker(self) -> None:
         """
         Background worker thread that processes text from the queue for turn detection.
 
@@ -426,29 +467,33 @@ class TurnDetection:
                 text = self.text_queue.get(block=True, timeout=0.1)
             except queue.Empty:
                 # No text received within the timeout, loop again
-                time.sleep(0.01) # Small sleep to yield CPU when idle
+                time.sleep(0.01)  # Small sleep to yield CPU when idle
                 continue
 
             # --- Processing starts when text is received ---
-            logger.info(f"🎤⚙️ Starting pause calculation for: \"{text}\"")
-            
-            processed_text = preprocess_text(text) # Apply initial cleaning
+            logger.info(f'🎤⚙️ Starting pause calculation for: "{text}"')
+
+            processed_text = preprocess_text(text)  # Apply initial cleaning
 
             # Update history deques
             current_time = time.time()
             self.text_time_deque.append((current_time, processed_text))
             text_without_punctuation = strip_ending_punctuation(processed_text)
-            self.texts_without_punctuation.append((processed_text, text_without_punctuation))
+            self.texts_without_punctuation.append(
+                (processed_text, text_without_punctuation)
+            )
 
             # Analyze recent matching texts for consistent punctuation pauses
             matches = find_matching_texts(self.texts_without_punctuation)
 
             added_pauses = 0
             contains_ellipses = False
-            if matches: # Avoid division by zero if matches is empty
+            if matches:  # Avoid division by zero if matches is empty
                 for i, match in enumerate(matches):
-                    same_text, _ = match # We only need the original text here
-                    whisper_suggested_pause_match = self.get_suggested_whisper_pause(same_text)
+                    same_text, _ = match  # We only need the original text here
+                    whisper_suggested_pause_match = self.get_suggested_whisper_pause(
+                        same_text
+                    )
                     added_pauses += whisper_suggested_pause_match
                     if ends_with_string(same_text, "..."):
                         contains_ellipses = True
@@ -456,17 +501,22 @@ class TurnDetection:
                 avg_pause = added_pauses / len(matches)
             else:
                 # If no matches, use the pause suggested by the current text directly
-                 avg_pause = self.get_suggested_whisper_pause(processed_text)
-                 if ends_with_string(processed_text, "..."):
+                avg_pause = self.get_suggested_whisper_pause(processed_text)
+                if ends_with_string(processed_text, "..."):
                     contains_ellipses = True
 
-            whisper_suggested_pause = avg_pause # Use the averaged pause
+            whisper_suggested_pause = avg_pause  # Use the averaged pause
 
             # Prepare text for the sentence completion model (remove all punctuation)
             import string
-            transtext = processed_text.translate(str.maketrans('', '', string.punctuation))
+
+            transtext = processed_text.translate(
+                str.maketrans("", "", string.punctuation)
+            )
             # Further clean potentially remaining non-alphanumeric chars at the end
-            cleaned_for_model = re.sub(r'[^a-zA-Z\s]+$', '', transtext).rstrip() # Also remove trailing spaces
+            cleaned_for_model = re.sub(
+                r"[^a-zA-Z\s]+$", "", transtext
+            ).rstrip()  # Also remove trailing spaces
 
             # Get sentence completion probability
             prob_complete = self.get_completion_probability(cleaned_for_model)
@@ -476,8 +526,10 @@ class TurnDetection:
 
             # Combine pauses: weighted average giving more importance to punctuation pause
             weight_towards_whisper = 0.65
-            weighted_pause = (weight_towards_whisper * whisper_suggested_pause +
-                             (1 - weight_towards_whisper) * sentence_finished_model_pause)
+            weighted_pause = (
+                weight_towards_whisper * whisper_suggested_pause
+                + (1 - weight_towards_whisper) * sentence_finished_model_pause
+            )
 
             # Apply overall speed factor
             final_pause = weighted_pause * self.detection_speed
@@ -486,24 +538,27 @@ class TurnDetection:
             if contains_ellipses:
                 final_pause += 0.2
 
-            logger.info(f"🎤📊 Calculated pauses: Punct={whisper_suggested_pause:.2f}, Model={sentence_finished_model_pause:.2f}, Weighted={weighted_pause:.2f}, Final={final_pause:.2f} for \"{processed_text}\" (Prob={prob_complete:.2f})")
-
+            logger.info(
+                f'🎤📊 Calculated pauses: Punct={whisper_suggested_pause:.2f}, Model={sentence_finished_model_pause:.2f}, Weighted={weighted_pause:.2f}, Final={final_pause:.2f} for "{processed_text}" (Prob={prob_complete:.2f})'
+            )
 
             # Ensure final pause is not less than the pipeline latency overhead
             min_pause = self.pipeline_latency + self.pipeline_latency_overhead
             if final_pause < min_pause:
-                logger.info(f"🎤⚠️ Final pause ({final_pause:.2f}s) is less than minimum ({min_pause:.2f}s). Using minimum.")
+                logger.info(
+                    f"🎤⚠️ Final pause ({final_pause:.2f}s) is less than minimum ({min_pause:.2f}s). Using minimum."
+                )
                 final_pause = min_pause
-            
+
             # Suggest the calculated time via callback
-            self.suggest_time(final_pause, processed_text) # Use processed_text for context
+            self.suggest_time(
+                final_pause, processed_text
+            )  # Use processed_text for context
 
             # Mark task as done for the queue (important if using queue.join())
             self.text_queue.task_done()
 
-    def calculate_waiting_time(
-            self,
-            text: str) -> None:
+    def calculate_waiting_time(self, text: str) -> None:
         """
         Adds a text segment to the processing queue for waiting time calculation.
 
@@ -513,7 +568,7 @@ class TurnDetection:
         Args:
             text: The text segment (e.g., from STT) to be processed.
         """
-        logger.info(f"🎤📥 Queuing text for pause calculation: \"{text}\"")
+        logger.info(f'🎤📥 Queuing text for pause calculation: "{text}"')
         self.text_queue.put(text)
 
     def reset(self) -> None:

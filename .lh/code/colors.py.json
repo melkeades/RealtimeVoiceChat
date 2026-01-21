@@ -1,0 +1,18 @@
+{
+    "sourceFile": "code/colors.py",
+    "activeCommit": 0,
+    "commits": [
+        {
+            "activePatchIndex": 0,
+            "patches": [
+                {
+                    "date": 1756690820425,
+                    "content": "Index: \n===================================================================\n--- \n+++ \n"
+                }
+            ],
+            "date": 1756690820425,
+            "name": "Commit-0",
+            "content": "class Colors:\n    # Foreground colors (standard)\n    BLACK = \"\\033[30m\"\n    RED = \"\\033[91m\"\n    GREEN = \"\\033[92m\"\n    YELLOW = \"\\033[93m\"\n    BLUE = \"\\033[94m\"\n    MAGENTA = \"\\033[95m\"\n    CYAN = \"\\033[96m\"\n    WHITE = \"\\033[97m\"\n    GRAY = \"\\033[90m\"\n\n    # Background colors (standard)\n    BG_BLACK = \"\\033[40m\"\n    BG_RED = \"\\033[41m\"\n    BG_GREEN = \"\\033[42m\"\n    BG_YELLOW = \"\\033[43m\"\n    BG_BLUE = \"\\033[44m\"\n    BG_MAGENTA = \"\\033[45m\"\n    BG_CYAN = \"\\033[46m\"\n    BG_WHITE = \"\\033[47m\"\n\n    # Bright background colors\n    BG_GRAY = \"\\033[100m\"\n    BG_LIGHT_RED = \"\\033[101m\"\n    BG_LIGHT_GREEN = \"\\033[102m\"\n    BG_LIGHT_YELLOW = \"\\033[103m\"\n    BG_LIGHT_BLUE = \"\\033[104m\"\n    BG_LIGHT_MAGENTA = \"\\033[105m\"\n    BG_LIGHT_CYAN = \"\\033[106m\"\n    BG_LIGHT_WHITE = \"\\033[107m\"\n\n    # Text Styles\n    RESET = \"\\033[0m\"\n    BOLD = \"\\033[1m\"\n    DIM = \"\\033[2m\"\n    UNDERLINE = \"\\033[4m\"\n    BLINK = \"\\033[5m\"\n    REVERSE = \"\\033[7m\"\n    HIDDEN = \"\\033[8m\"\n\n    # Extra 256-color foregrounds (popular picks)\n    ORANGE = \"\\033[38;5;208m\"\n    PINK = \"\\033[38;5;213m\"\n    TEAL = \"\\033[38;5;30m\"\n    VIOLET = \"\\033[38;5;129m\"\n    BROWN = \"\\033[38;5;94m\"\n    LIGHT_GRAY = \"\\033[38;5;250m\"\n    DARK_GRAY = \"\\033[38;5;238m\"\n\n    # Extra 256-color backgrounds\n    BG_ORANGE = \"\\033[48;5;208m\"\n    BG_PINK = \"\\033[48;5;213m\"\n    BG_TEAL = \"\\033[48;5;30m\"\n    BG_VIOLET = \"\\033[48;5;129m\"\n    BG_BROWN = \"\\033[48;5;94m\"\n    BG_LIGHT_GRAY = \"\\033[48;5;250m\"\n    BG_DARK_GRAY = \"\\033[48;5;238m\"\n\n    class Formatter:\n        def __init__(self, text: str):\n            self.text = text\n            self.effects = []\n\n        def __getattr__(self, name: str):\n            # Map attribute access to corresponding ANSI code.\n            # This lets you call things like .red or .bold.\n            code = getattr(Colors, name.upper(), None)\n            if code is None:\n                raise AttributeError(f\"Invalid style '{name}'.\")\n            self.effects.append(code)\n            return self\n\n        def __str__(self) -> str:\n            # Concatenate all the effects, then the text, and finally reset.\n            return \"\".join(self.effects) + self.text + Colors.RESET\n\n    @classmethod\n    def apply(cls, text: str) -> \"Colors.Formatter\":\n        \"\"\"\n        Start a formatting chain for the given text.\n        \n        Usage:\n            print(Colors.apply(\"Hello\").red.bold)\n        \"\"\"\n        return cls.Formatter(text)\n\n\n# Usage examples:\nif __name__ == \"__main__\":\n    print(Colors.apply(\"This text is red.\").red)\n    print(Colors.apply(\"Bold and underlined blue text.\").blue.bold.underline)\n    print(Colors.apply(\"Red underlined bold text on yellow background.\").red.bg_yellow.underline.bold)\n"
+        }
+    ]
+}

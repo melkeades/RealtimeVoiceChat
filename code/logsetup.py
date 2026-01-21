@@ -1,7 +1,12 @@
 import logging
 import time
-from colors import Colors # Assuming 'colors' library is installed (pip install ansicolors) or your custom Colors class
-from typing import Optional # Added for type hint consistency if needed elsewhere, though not strictly used in current args/returns
+from colors import (
+    Colors,
+)  # Assuming 'colors' library is installed (pip install ansicolors) or your custom Colors class
+from typing import (
+    Optional,
+)  # Added for type hint consistency if needed elsewhere, though not strictly used in current args/returns
+
 
 # --- Define Custom Formatter to handle time locally ---
 class CustomTimeFormatter(logging.Formatter):
@@ -13,7 +18,9 @@ class CustomTimeFormatter(logging.Formatter):
     using the local time zone derived from the log record's creation time.
     """
 
-    def formatTime(self, record: logging.LogRecord, datefmt: Optional[str] = None) -> str:
+    def formatTime(
+        self, record: logging.LogRecord, datefmt: Optional[str] = None
+    ) -> str:
         """
         Formats the log record's creation time into MM:SS.cs format.
 
@@ -34,6 +41,7 @@ class CustomTimeFormatter(logging.Formatter):
         # Format the time string as required
         s = time.strftime("%M:%S", now) + f".{cs:02d}"
         return s
+
 
 def setup_logging(level: int = logging.INFO) -> None:
     """

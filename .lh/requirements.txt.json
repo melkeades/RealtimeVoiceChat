@@ -1,0 +1,30 @@
+{
+    "sourceFile": "requirements.txt",
+    "activeCommit": 0,
+    "commits": [
+        {
+            "activePatchIndex": 3,
+            "patches": [
+                {
+                    "date": 1756674725516,
+                    "content": "Index: \n===================================================================\n--- \n+++ \n"
+                },
+                {
+                    "date": 1756679576765,
+                    "content": "Index: \n===================================================================\n--- \n+++ \n@@ -11,5 +11,5 @@\n \r\n # llm providers\r\n ollama\r\n openai\r\n-websockets\n\\ No newline at end of file\n+websockets>=12.0\n\\ No newline at end of file\n"
+                },
+                {
+                    "date": 1756684091813,
+                    "content": "Index: \n===================================================================\n--- \n+++ \n@@ -11,5 +11,8 @@\n \r\n # llm providers\r\n ollama\r\n openai\r\n-websockets>=12.0\n\\ No newline at end of file\n+websockets>=12.0\r\n+\\n+# cli client audio + playback (optional)\r\n+numpy\r\n+sounddevice\n\\ No newline at end of file\n"
+                },
+                {
+                    "date": 1756730602501,
+                    "content": "Index: \n===================================================================\n--- \n+++ \n@@ -11,8 +11,5 @@\n \r\n # llm providers\r\n ollama\r\n openai\r\n-websockets>=12.0\r\n-\\n+# cli client audio + playback (optional)\r\n-numpy\r\n-sounddevice\n\\ No newline at end of file\n+websockets>=12.0\n\\ No newline at end of file\n"
+                }
+            ],
+            "date": 1756674725516,
+            "name": "Commit-0",
+            "content": "# speech to text and text to speech\r\nrealtimestt==0.3.104\r\nrealtimetts[kokoro,coqui,orpheus]==0.5.5\r\n\r\n# webserver dependencies\r\nfastapi\r\nuvicorn\r\n\r\n# configuration\r\npython-dotenv\r\n\r\n# llm providers\r\nollama\r\nopenai\r\nwebsockets"
+        }
+    ]
+}

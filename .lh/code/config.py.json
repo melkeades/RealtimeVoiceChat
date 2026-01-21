@@ -1,0 +1,30 @@
+{
+    "sourceFile": "code/config.py",
+    "activeCommit": 0,
+    "commits": [
+        {
+            "activePatchIndex": 3,
+            "patches": [
+                {
+                    "date": 1756732221499,
+                    "content": "Index: \n===================================================================\n--- \n+++ \n"
+                },
+                {
+                    "date": 1756732320137,
+                    "content": "Index: \n===================================================================\n--- \n+++ \n@@ -45,9 +45,10 @@\n \r\n @lru_cache\r\n def get_settings() -> Settings:\r\n     return Settings(\r\n-        tts_engine=os.getenv(\"TTS_ENGINE\", \"kyutai\"),\r\n+        # tts_engine=os.getenv(\"TTS_ENGINE\", \"kyutai\"),\r\n+        tts_engine=\"kokoro\",\r\n         orpheus_model=os.getenv(\r\n             \"ORPHEUS_MODEL\",\r\n             \"orpheus-3b-0.1-ft-Q8_0-GGUF/orpheus-3b-0.1-ft-q8_0.gguf\",\r\n         ),\r\n"
+                },
+                {
+                    "date": 1756732380775,
+                    "content": "Index: \n===================================================================\n--- \n+++ \n@@ -45,10 +45,10 @@\n \r\n @lru_cache\r\n def get_settings() -> Settings:\r\n     return Settings(\r\n-        # tts_engine=os.getenv(\"TTS_ENGINE\", \"kyutai\"),\r\n-        tts_engine=\"kokoro\",\r\n+        tts_engine=os.getenv(\"TTS_ENGINE\", \"kyutai\"),\r\n+        # tts_engine=\"kokoro\",\r\n         orpheus_model=os.getenv(\r\n             \"ORPHEUS_MODEL\",\r\n             \"orpheus-3b-0.1-ft-Q8_0-GGUF/orpheus-3b-0.1-ft-q8_0.gguf\",\r\n         ),\r\n"
+                },
+                {
+                    "date": 1769004188420,
+                    "content": "Index: \n===================================================================\n--- \n+++ \n@@ -45,9 +45,10 @@\n \r\n @lru_cache\r\n def get_settings() -> Settings:\r\n     return Settings(\r\n-        tts_engine=os.getenv(\"TTS_ENGINE\", \"kyutai\"),\r\n+        tts_engine=os.getenv(\"TTS_ENGINE\", \"orpheus\"),\r\n+        # tts_engine=os.getenv(\"TTS_ENGINE\", \"kyutai\"),\r\n         # tts_engine=\"kokoro\",\r\n         orpheus_model=os.getenv(\r\n             \"ORPHEUS_MODEL\",\r\n             \"orpheus-3b-0.1-ft-Q8_0-GGUF/orpheus-3b-0.1-ft-q8_0.gguf\",\r\n"
+                }
+            ],
+            "date": 1756732221499,
+            "name": "Commit-0",
+            "content": "\"\"\"Lightweight configuration (no external dependency).\r\n\r\nReads environment variables once and exposes a simple Settings object.\r\n\"\"\"\r\nfrom __future__ import annotations\r\nimport os\r\nfrom dataclasses import dataclass\r\nfrom functools import lru_cache\r\n\r\ndef _get_bool(name: str, default: bool) -> bool:\r\n    val = os.getenv(name)\r\n    if val is None:\r\n        return default\r\n    return val.lower() in {\"1\", \"true\", \"yes\", \"on\"}\r\n\r\ndef _get_int(name: str, default: int) -> int:\r\n    try:\r\n        return int(os.getenv(name, default))\r\n    except ValueError:\r\n        return default\r\n\r\ndef _get_float(name: str, default: float) -> float:\r\n    try:\r\n        return float(os.getenv(name, default))\r\n    except ValueError:\r\n        return default\r\n\r\n@dataclass(frozen=True)\r\nclass Settings:\r\n    tts_engine: str\r\n    orpheus_model: str\r\n    llm_provider: str\r\n    llm_model: str\r\n    no_think: bool\r\n    max_audio_queue: int\r\n    max_history_messages: int\r\n    outgoing_queue_max: int\r\n    tts_final_timeout: float\r\n\r\n@lru_cache\r\ndef get_settings() -> Settings:\r\n    return Settings(\r\n        tts_engine=os.getenv(\"TTS_ENGINE\", \"kyutai\"),\r\n        orpheus_model=os.getenv(\r\n            \"ORPHEUS_MODEL\",\r\n            \"orpheus-3b-0.1-ft-Q8_0-GGUF/orpheus-3b-0.1-ft-q8_0.gguf\",\r\n        ),\r\n        llm_provider=os.getenv(\"LLM_PROVIDER\", \"ollama\"),\r\n        llm_model=os.getenv(\"LLM_MODEL\", \"qwen2.5:7b\"),\r\n        no_think=_get_bool(\"NO_THINK\", False),\r\n        max_audio_queue=_get_int(\"MAX_AUDIO_QUEUE_SIZE\", 50),\r\n        max_history_messages=_get_int(\"MAX_HISTORY_MESSAGES\", 50),\r\n        outgoing_queue_max=_get_int(\"OUTGOING_QUEUE_MAX\", 500),\r\n        tts_final_timeout=_get_float(\"TTS_FINAL_TIMEOUT\", 1.0),\r\n    )\r\n\r\n__all__ = [\"Settings\", \"get_settings\"]\r\n"
+        }
+    ]
+}

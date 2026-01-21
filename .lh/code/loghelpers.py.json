@@ -1,0 +1,18 @@
+{
+    "sourceFile": "code/loghelpers.py",
+    "activeCommit": 0,
+    "commits": [
+        {
+            "activePatchIndex": 0,
+            "patches": [
+                {
+                    "date": 1756732221501,
+                    "content": "Index: \n===================================================================\n--- \n+++ \n"
+                }
+            ],
+            "date": 1756732221501,
+            "name": "Commit-0",
+            "content": "import logging\r\nfrom typing import Optional\r\n\r\n# Centralized emoji/prefix mapping for consistent logging styles\r\nEMOJI_DOMAIN = {\r\n    \"server\": \"🖥️\",\r\n    \"quick_tts\": \"🗣️👄🚀\",\r\n    \"final_tts\": \"🗣️👄🔄\",\r\n    \"pipeline\": \"🗣️🧵\",\r\n    \"abort\": \"🛑\",\r\n    \"error\": \"💥\",\r\n}\r\n\r\nEMOJI_STATUS = {\r\n    \"start\": \"▶️\",\r\n    \"done\": \"✅\",\r\n    \"abort\": \"❌\",\r\n    \"skip\": \"⏭️\",\r\n    \"waiting\": \"⏳\",\r\n}\r\n\r\n\r\ndef build_log_message(domain: str, message: str, *, gen_id: Optional[int] = None,\r\n                      status: Optional[str] = None, extra: Optional[str] = None) -> str:\r\n    parts = []\r\n    dom = EMOJI_DOMAIN.get(domain, domain)\r\n    parts.append(dom)\r\n    if status:\r\n        parts.append(EMOJI_STATUS.get(status, status))\r\n    if gen_id is not None:\r\n        parts.append(f\"[Gen {gen_id}]\")\r\n    parts.append(message)\r\n    if extra:\r\n        parts.append(extra)\r\n    return \" \".join(parts)\r\n\r\n\r\ndef log(logger: logging.Logger, level: str, domain: str, message: str, *,\r\n        gen_id: Optional[int] = None, status: Optional[str] = None,\r\n        extra: Optional[str] = None):\r\n    msg = build_log_message(domain, message, gen_id=gen_id, status=status, extra=extra)\r\n    log_fn = getattr(logger, level, logger.info)\r\n    log_fn(msg)\r\n\r\n\r\ndef log_info(logger: logging.Logger, domain: str, message: str, **kw):\r\n    log(logger, \"info\", domain, message, **kw)\r\n\r\n\r\ndef log_debug(logger: logging.Logger, domain: str, message: str, **kw):\r\n    log(logger, \"debug\", domain, message, **kw)\r\n\r\n\r\ndef log_warning(logger: logging.Logger, domain: str, message: str, **kw):\r\n    log(logger, \"warning\", domain, message, **kw)\r\n\r\n\r\ndef log_error(logger: logging.Logger, domain: str, message: str, **kw):\r\n    log(logger, \"error\", domain, message, **kw)\r\n"
+        }
+    ]
+}
